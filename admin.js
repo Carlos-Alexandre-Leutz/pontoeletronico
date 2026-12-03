@@ -86,13 +86,24 @@ async function excluirUsuario(uid) {
 
 // ---------- logs e sugestões ----------
 
+const ORIGENS = { erro: "erro no código", promessa: "falha assíncrona", chat: "chat" };
+
+// Quem teve o erro: nome e e-mail da conta, a partir do resumo em "usuarios".
+function quemFoi(uid) {
+  if (!uid) return "sem login (ninguém tinha entrado na hora do erro)";
+  const u = usuarios.find((x) => x.uid === uid);
+  return u ? `${u.nome || "sem nome"} (${u.email})` : `conta ${uid} (sem resumo de usuário, talvez apagada)`;
+}
+
 async function carregarLogs() {
+  if (!usuarios.length) await carregarUsuarios();
   const snap = await getDocs(query(collection(db, "logs"), orderBy("em", "desc"), limit(200)));
   const itens = snap.docs.map((x) => ({ ref: x.ref, ...x.data() }));
   $("resumo-logs").textContent = `${itens.length} registro(s), os mais recentes primeiro`;
   $("lista-logs").replaceChildren(...(itens.length ? itens.map((l) => {
     const el = linha(
-      texto("small text-muted", `${fmt(l.em)} · ${l.origem} · ${l.pagina}${l.uid ? ` · usuário ${l.uid}` : ""}`),
+      texto("small text-muted", `${fmt(l.em)} · ${ORIGENS[l.origem] ?? l.origem} · ${l.pagina}`),
+      texto("small fw-semibold", `Quem: ${quemFoi(l.uid)}`),
       texto("texto-longo font-monospace small", l.mensagem),
     );
     const apagar = botaoApagar("Apagar", async () => { await deleteDoc(l.ref); el.remove(); });
