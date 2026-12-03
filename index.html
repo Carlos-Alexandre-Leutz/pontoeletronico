@@ -85,7 +85,7 @@
       </div>
     </div>
 
-    <p id="aviso-valor" class="small text-muted mb-3">O valor hora fica salvo só neste navegador (armazenamento local) e nunca é enviado ao servidor: ninguém além de você vê esse valor. Ele aparece apenas no .xlsx que você baixar. O que você escrever no chat de dúvidas é enviado a uma IA para responder.</p>
+    <p id="aviso-valor" class="small text-muted mb-3">O valor hora fica salvo só neste navegador (armazenamento local) e nunca é enviado ao servidor: ninguém além de você vê esse valor. Ele aparece apenas no .xlsx que você baixar. O que você escrever no chat de dúvidas é enviado a uma IA para responder. Se você marcar a opção de deixar a IA ver o relatório, as descrições e horas do mês aberto também são enviadas (nunca o valor hora).</p>
 
     <div id="painel-sugestao" class="card shadow-sm mb-3 d-none">
       <div class="card-body">
@@ -178,6 +178,10 @@
     </div>
     <div class="card-body p-2">
       <div id="chat-msgs"></div>
+      <div class="form-check small mt-2">
+        <input id="chat-relatorio" class="form-check-input" type="checkbox">
+        <label class="form-check-label" for="chat-relatorio">Deixar a IA ver o relatório do mês (descrições e horas; o valor hora nunca é enviado)</label>
+      </div>
       <form id="chat-form" class="d-flex gap-2 mt-2">
         <input id="chat-input" class="form-control form-control-sm" maxlength="500" placeholder="Escreva sua dúvida" autocomplete="off">
         <button id="chat-enviar" class="btn btn-sm btn-primary">Enviar</button>

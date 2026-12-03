@@ -16,6 +16,14 @@ Ao longo do mês, você só anota o que foi fazendo em cada dia. Não precisa fa
 
 O valor hora fica salvo só no navegador de cada pessoa (local storage) e nunca vai para o banco. Assim ninguém sabe quanto o outro ganha.
 
+## Chat que lê e ajusta o relatório
+
+O chat no canto da tela tira dúvidas e, se você marcar **Deixar a IA ver o relatório do mês**, também lê as descrições e horas do mês aberto. Dá para pedir "melhore o dia 2" ou "veja onde posso melhorar o meu relatório".
+
+Quando ele propõe um texto novo para um dia, aparece o texto com o botão **Aplicar** (e **Aplicar todos**). A tabela só muda depois do seu clique, e só as descrições: as horas nunca são alteradas.
+
+A opção vem desmarcada. O valor hora nunca é enviado à IA, nem com a opção marcada.
+
 ## Conectar a sua IA (preencher o ponto automaticamente)
 
 A tela principal continua sendo o relatório manual. Opcionalmente, você conecta a sua IA para ela te avisar todo início do dia e escrever o texto do dia anterior:

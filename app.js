@@ -635,9 +635,83 @@ function msgChat(papel, texto) {
   return el;
 }
 
+// Só o que o usuário escolheu compartilhar: descrições e horas do mês aberto, nunca o valor hora.
+function relatorioParaChat() {
+  if (!$("chat-relatorio").checked || !mes) return null;
+  const itens = diasDoMes()
+    .map((info) => ({ info, ...dadosDoDia(info) }))
+    .filter((l) => l.d.trim() || l.h > 0)
+    .map((l) => ({ dia: l.info.dia, semana: DIAS_SEMANA[l.info.dow], horas: l.h, descricao: l.d.trim().slice(0, 500) }));
+  return { mes, dias: itens };
+}
+
+// A IA propõe ajustes com <ajuste dia="N">texto</ajuste>; nada muda na tabela sem o clique em "Aplicar".
+const AJUSTE_RE = /<ajuste\s+dia="?(\d{1,2})"?\s*>([\s\S]*?)<\/ajuste>/gi;
+
+function extrairAjustes(resposta, mesPedido) {
+  if (!mesPedido) return [];
+  const [a, m] = mesPedido.split("-").map(Number);
+  const total = new Date(a, m, 0).getDate();
+  const porDia = new Map();
+  for (const [, d, t] of resposta.matchAll(AJUSTE_RE)) {
+    const dia = Number(d);
+    const texto = t.replace(/\s+/g, " ").trim().slice(0, 500);
+    if (dia >= 1 && dia <= total && texto) porDia.set(dia, texto);
+  }
+  return [...porDia].map(([dia, texto]) => ({ dia, texto }));
+}
+
+function aplicarAjuste(ajuste, mesPedido, botao) {
+  if (mes !== mesPedido) { botao.textContent = "Volte ao mês do pedido"; return; }
+  const info = diasDoMes().find((i) => i.dia === ajuste.dia);
+  editar(info, { d: ajuste.texto });
+  render();
+  botao.textContent = "Aplicado ✓";
+  botao.disabled = true;
+}
+
+function mostrarAjustes(alvo, ajustes, mesPedido) {
+  const botoes = [];
+  for (const ajuste of ajustes) {
+    const caixa = document.createElement("div");
+    caixa.className = "border rounded p-1 mt-2";
+    const titulo = document.createElement("div");
+    titulo.className = "fw-semibold";
+    titulo.textContent = `Dia ${String(ajuste.dia).padStart(2, "0")}`;
+    const depois = document.createElement("div");
+    depois.textContent = ajuste.texto;
+    caixa.append(titulo, depois);
+    const antes = (dias[ajuste.dia]?.d ?? "").trim();
+    if (antes) {
+      const velho = document.createElement("div");
+      velho.className = "text-muted small";
+      velho.textContent = `Antes: ${antes}`;
+      caixa.append(velho);
+    }
+    const botao = document.createElement("button");
+    botao.className = "btn btn-sm btn-success mt-1";
+    botao.textContent = "Aplicar";
+    botao.addEventListener("click", () => aplicarAjuste(ajuste, mesPedido, botao));
+    botoes.push(botao);
+    caixa.append(botao);
+    alvo.append(caixa);
+  }
+  if (ajustes.length > 1) {
+    const todos = document.createElement("button");
+    todos.className = "btn btn-sm btn-outline-success d-block mt-2";
+    todos.textContent = "Aplicar todos";
+    todos.addEventListener("click", () => botoes.filter((b) => !b.disabled).forEach((b) => b.click()));
+    alvo.append(todos);
+  }
+}
+
 if (CHAT_URL) {
   $("chat").classList.remove("d-none");
-  msgChat("bot", "Oi! Tiro dúvidas sobre o app e refino as suas descrições para você colar no dia. É só me dizer o que você fez que eu escrevo o texto para você.");
+  try { $("chat-relatorio").checked = localStorage.getItem("chatVeRelatorio") === "1"; } catch {}
+  $("chat-relatorio").addEventListener("change", (e) => {
+    try { localStorage.setItem("chatVeRelatorio", e.target.checked ? "1" : "0"); } catch {}
+  });
+  msgChat("bot", "Oi! Tiro dúvidas sobre o app e refino as suas descrições. Marque a opção abaixo se quiser que eu leia o seu relatório do mês: aí posso avaliar o que melhorar e propor novos textos para os dias, que você aplica com um clique.");
   $("btn-chat").addEventListener("click", () => $("chat-janela").classList.toggle("d-none"));
   $("btn-fechar-chat").addEventListener("click", () => $("chat-janela").classList.add("d-none"));
   $("chat-form").addEventListener("submit", async (e) => {
@@ -648,17 +722,21 @@ if (CHAT_URL) {
     msgChat("eu", pergunta);
     const espera = msgChat("bot", "…");
     $("chat-enviar").disabled = true;
+    const relatorio = relatorioParaChat();
+    const mesPedido = relatorio ? mes : null;
     try {
       const resp = await comTimeout(fetch(CHAT_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pergunta, historico: historicoChat.slice(-6) }),
+        body: JSON.stringify({ pergunta, historico: historicoChat.slice(-6), relatorio }),
       }), 20000);
       const dados = await resp.json();
       if (!resp.ok) throw new Error(dados.erro || `erro ${resp.status}`);
       // A IA marca a descrição pronta com <descricao>...</descricao>; só nesse caso aparece o "Copiar".
       const marcada = /<descricao>([\s\S]*?)<\/descricao>/i.exec(dados.resposta);
-      espera.textContent = dados.resposta.replace(/<\/?descricao>/gi, "").trim();
+      const ajustes = relatorio ? extrairAjustes(dados.resposta, mesPedido) : [];
+      espera.textContent = dados.resposta.replace(AJUSTE_RE, "").replace(/<\/?descricao>/gi, "").trim();
+      if (ajustes.length) mostrarAjustes(espera, ajustes, mesPedido);
       if (marcada) {
         const descricao = marcada[1].replace(/\s+/g, " ").trim();
         const copia = document.createElement("button");
