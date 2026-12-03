@@ -676,7 +676,9 @@ function relatorioParaChat() {
     .map((info) => ({ info, ...dadosDoDia(info) }))
     .filter((l) => l.d.trim() || l.h > 0)
     .map((l) => ({ dia: l.info.dia, semana: DIAS_SEMANA[l.info.dow], horas: l.h, descricao: l.d.trim().slice(0, 500) }));
-  return { mes, dias: itens };
+  const h = new Date();
+  const hoje = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, "0")}-${String(h.getDate()).padStart(2, "0")}`;
+  return { mes, hoje, dias: itens };
 }
 
 // A IA propõe ajustes com <ajuste dia="N">texto</ajuste>; nada muda na tabela sem o clique em "Aplicar".
@@ -746,10 +748,21 @@ function mostrarAjustes(alvo, ajustes, mesPedido) {
 if (CHAT_URL) {
   $("chat").classList.remove("d-none");
   try { $("chat-relatorio").checked = localStorage.getItem("chatVeRelatorio") === "1"; } catch {}
+  const mostrarPermissao = () => {
+    const ok = $("chat-relatorio").checked;
+    $("chat-permissao").classList.toggle("d-none", ok);
+    $("chat-permitido").classList.toggle("d-none", !ok);
+  };
+  mostrarPermissao();
   $("chat-relatorio").addEventListener("change", (e) => {
     try { localStorage.setItem("chatVeRelatorio", e.target.checked ? "1" : "0"); } catch {}
+    mostrarPermissao();
   });
-  msgChat("bot", "Oi! Tiro dúvidas sobre o app e refino as suas descrições. Marque a opção abaixo se quiser que eu leia o seu relatório do mês: aí posso avaliar o que melhorar e propor novos textos para os dias, que você aplica com um clique.");
+  $("chat-revogar").addEventListener("click", () => {
+    $("chat-relatorio").checked = false;
+    $("chat-relatorio").dispatchEvent(new Event("change"));
+  });
+  msgChat("bot", "Oi! Tiro dúvidas sobre o app e refino as suas descrições. Libere a opção abaixo (só uma vez) se quiser que eu leia o seu relatório do mês: aí posso avaliar o que melhorar e propor novos textos para os dias, que você aplica com um clique.");
   $("btn-chat").addEventListener("click", () => $("chat-janela").classList.toggle("d-none"));
   $("btn-fechar-chat").addEventListener("click", () => $("chat-janela").classList.add("d-none"));
   $("chat-form").addEventListener("submit", async (e) => {

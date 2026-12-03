@@ -5,6 +5,7 @@ export const CHANGELOG = [
   {
     data: "2026-12-03",
     itens: [
+      { tipo: "melhoria", texto: "A permissão para a IA ver o relatório é pedida uma única vez: depois de liberar, a caixa some e fica só um aviso com o botão Revogar." },
       { tipo: "novo", texto: "O chat agora pode ler o seu relatório do mês, se você marcar a opção \"Deixar a IA ver o relatório do mês\". Peça \"melhore o dia 2\" ou \"onde posso melhorar o meu relatório?\" e ele sugere textos novos. O texto só entra na tabela quando você clica em Aplicar, e o valor hora nunca é enviado." },
       { tipo: "novo", texto: "Olhinho ao lado do valor hora e do total: clique para mostrar ou esconder os dois. Eles começam escondidos." },
       { tipo: "melhoria", texto: "O chat agora tem um limite de perguntas por dia para cada pessoa, para que ninguém gaste sozinho o que é de todos. Ele mostra quantas perguntas ainda restam hoje. Quem entra com o Google tem mais perguntas do que quem não entrou." },

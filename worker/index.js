@@ -36,7 +36,8 @@ function contextoRelatorio(r) {
       const descricao = String(d.descricao ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
       return `dia ${d.dia} (${String(d.semana ?? "").slice(0, 3)}), ${Number(d.horas) || 0}h: ${descricao || "(sem descrição)"}`;
     });
-  return `RELATÓRIO DO MÊS ${r.mes}\n${linhas.join("\n") || "(nenhum dia preenchido)"}`.slice(0, 20000);
+  const hoje = /^\d{4}-\d{2}-\d{2}$/.test(r.hoje) ? ` Hoje é ${r.hoje}.` : "";
+  return `A opção de compartilhar ESTÁ marcada e o relatório está logo abaixo: use-o e ignore respostas anteriores da conversa que digam o contrário.${hoje} Dias que não aparecem na lista estão vazios (sem descrição e sem horas).\nRELATÓRIO DO MÊS ${r.mes}\n${linhas.join("\n") || "(nenhum dia preenchido)"}`.slice(0, 20000);
 }
 
 // ---------- quem está perguntando ----------
