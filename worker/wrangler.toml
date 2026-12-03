@@ -5,7 +5,17 @@ compatibility_date = "2025-01-01"
 [vars]
 # Só este site pode chamar o Worker (CORS).
 ALLOWED_ORIGIN = "https://carlos-alexandre-leutz.github.io"
-GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+# Projeto do Firebase usado para conferir o login de quem pergunta.
+FIREBASE_PROJECT_ID = "loginestacionamento"
+# Perguntas por dia: o plano grátis do Gemini tem um limite diário para o projeto todo,
+# então cada pessoa só pode gastar uma parte. Quem não entrou com Google fica no limite menor (por IP).
+LIMITE_USUARIO = "30"
+LIMITE_ANONIMO = "5"
+
+# Contador das perguntas por dia. Sem "id", o wrangler cria o KV sozinho no deploy.
+[[kv_namespaces]]
+binding = "LIMITES"
 
 # A chave do Gemini NÃO fica aqui. Cadastre com:
 #   npx wrangler secret put GEMINI_API_KEY

@@ -704,6 +704,10 @@ function aplicarAjuste(ajuste, mesPedido, botao) {
   botao.disabled = true;
 }
 
+function atualizarRestantes(n) {
+  $("chat-restantes").textContent = n == null ? "" : `Restam ${n} pergunta${n === 1 ? "" : "s"} hoje.`;
+}
+
 function mostrarAjustes(alvo, ajustes, mesPedido) {
   const botoes = [];
   for (const ajuste of ajustes) {
@@ -759,13 +763,23 @@ if (CHAT_URL) {
     const relatorio = relatorioParaChat();
     const mesPedido = relatorio ? mes : null;
     try {
+      // O login vai junto para o Worker contar as perguntas de cada pessoa por dia.
+      const token = await auth.currentUser?.getIdToken().catch(() => null);
       const resp = await comTimeout(fetch(CHAT_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ pergunta, historico: historicoChat.slice(-6), relatorio }),
       }), 20000);
       const dados = await resp.json();
+      if (resp.status === 429) {
+        espera.textContent = token
+          ? `Você usou as ${dados.limite} perguntas de hoje. Volte amanhã.`
+          : "O limite de perguntas de hoje acabou. Entre com o Google para ter mais perguntas por dia.";
+        atualizarRestantes(0);
+        return;
+      }
       if (!resp.ok) throw new Error(dados.erro || `erro ${resp.status}`);
+      atualizarRestantes(dados.restantes);
       // A IA marca a descrição pronta com <descricao>...</descricao>; só nesse caso aparece o "Copiar".
       const marcada = /<descricao>([\s\S]*?)<\/descricao>/i.exec(dados.resposta);
       const ajustes = relatorio ? extrairAjustes(dados.resposta, mesPedido) : [];

@@ -39,10 +39,77 @@ function contextoRelatorio(r) {
   return `RELATÓRIO DO MÊS ${r.mes}\n${linhas.join("\n") || "(nenhum dia preenchido)"}`.slice(0, 20000);
 }
 
+// ---------- quem está perguntando ----------
+// O site manda o token de login do Firebase. O Worker confere a assinatura com as chaves
+// públicas do Google (sem segredo nenhum) e usa o uid para contar as perguntas de cada pessoa.
+
+const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+let chavesCache = null;
+
+async function chavesFirebase() {
+  if (chavesCache && chavesCache.ate > Date.now()) return chavesCache.chaves;
+  const resp = await fetch(JWKS_URL);
+  if (!resp.ok) throw new Error("não consegui buscar as chaves do Firebase");
+  const { keys } = await resp.json();
+  chavesCache = { chaves: keys, ate: Date.now() + 3600_000 };
+  return keys;
+}
+
+const base64url = (s) =>
+  Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
+
+// Devolve o uid se o token for válido para este projeto; senão null (a pessoa vale como anônima).
+async function uidDoToken(token, env) {
+  try {
+    const [h, p, s] = token.split(".");
+    if (!h || !p || !s) return null;
+    const cabecalho = JSON.parse(new TextDecoder().decode(base64url(h)));
+    if (cabecalho.alg !== "RS256") return null;
+    const jwk = (await chavesFirebase()).find((k) => k.kid === cabecalho.kid);
+    if (!jwk) return null;
+    const chave = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    const assinado = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", chave, base64url(s), new TextEncoder().encode(`${h}.${p}`));
+    if (!assinado) return null;
+    const c = JSON.parse(new TextDecoder().decode(base64url(p)));
+    const agora = Math.floor(Date.now() / 1000);
+    const valido = c.aud === env.FIREBASE_PROJECT_ID
+      && c.iss === `https://securetoken.google.com/${env.FIREBASE_PROJECT_ID}`
+      && c.exp > agora && typeof c.sub === "string" && c.sub.length > 0;
+    return valido ? c.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+// ---------- limite diário por pessoa ----------
+// Conta em um KV (binding LIMITES). O dia segue o fuso do Pacífico, que é quando o Gemini zera a cota.
+// Se o KV não existir ou falhar, o chat continua funcionando sem limite (e o erro vai para o log do Worker).
+
+const diaDaCota = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
+
+async function consumirCota(env, identidade, limite) {
+  const sem = { ok: true, restantes: null, devolver: async () => {} };
+  if (!env.LIMITES) return sem;
+  const chave = `${identidade}:${diaDaCota()}`;
+  try {
+    const usadas = Number(await env.LIMITES.get(chave)) || 0;
+    if (usadas >= limite) return { ok: false, restantes: 0, devolver: async () => {} };
+    await env.LIMITES.put(chave, String(usadas + 1), { expirationTtl: 172800 });
+    return {
+      ok: true,
+      restantes: limite - usadas - 1,
+      devolver: () => env.LIMITES.put(chave, String(usadas), { expirationTtl: 172800 }).catch(() => {}),
+    };
+  } catch (e) {
+    console.error("limite indisponível", e);
+    return sem;
+  }
+}
+
 const cors = (origin, env) => ({
   "Access-Control-Allow-Origin": origin === env.ALLOWED_ORIGIN ? origin : env.ALLOWED_ORIGIN,
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Vary": "Origin",
 });
 
@@ -86,10 +153,20 @@ export default {
       .filter((m) => (m.papel === "user" || m.papel === "model") && typeof m.texto === "string")
       .map((m) => ({ role: m.papel, parts: [{ text: m.texto.slice(0, 1000) }] }));
 
+    const autorizacao = request.headers.get("Authorization") ?? "";
+    const uid = autorizacao.startsWith("Bearer ") ? await uidDoToken(autorizacao.slice(7), env) : null;
+    const limite = uid ? Number(env.LIMITE_USUARIO) || 30 : Number(env.LIMITE_ANONIMO) || 5;
+    const identidade = uid ? `u:${uid}` : `ip:${request.headers.get("CF-Connecting-IP") ?? "desconhecido"}`;
+    const cota = await consumirCota(env, identidade, limite);
+    if (!cota.ok) return json({ erro: "limite diário", limite }, 429, headers);
+
     const relatorio = contextoRelatorio(corpo.relatorio);
     const sistema = relatorio ? `${SISTEMA}\n\n${relatorio}` : SISTEMA;
     const resposta = await gemini(env, sistema, [...historico, { role: "user", parts: [{ text: pergunta }] }], 2048);
-    if (typeof resposta !== "string") return json({ erro: resposta.erro }, 502, headers);
-    return json({ resposta }, 200, headers);
+    if (typeof resposta !== "string") {
+      await cota.devolver(); // pergunta que falhou não gasta a cota da pessoa
+      return json({ erro: resposta.erro }, 502, headers);
+    }
+    return json({ resposta, restantes: cota.restantes, limite }, 200, headers);
   },
 };

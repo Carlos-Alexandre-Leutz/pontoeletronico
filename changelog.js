@@ -7,6 +7,8 @@ export const CHANGELOG = [
     itens: [
       { tipo: "novo", texto: "O chat agora pode ler o seu relatório do mês, se você marcar a opção \"Deixar a IA ver o relatório do mês\". Peça \"melhore o dia 2\" ou \"onde posso melhorar o meu relatório?\" e ele sugere textos novos. O texto só entra na tabela quando você clica em Aplicar, e o valor hora nunca é enviado." },
       { tipo: "novo", texto: "Olhinho ao lado do valor hora e do total: clique para mostrar ou esconder os dois. Eles começam escondidos." },
+      { tipo: "melhoria", texto: "O chat agora tem um limite de perguntas por dia para cada pessoa, para que ninguém gaste sozinho o que é de todos. Ele mostra quantas perguntas ainda restam hoje. Quem entra com o Google tem mais perguntas do que quem não entrou." },
+      { tipo: "correcao", texto: "O chat voltou a responder: o modelo de IA que ele usava foi descontinuado e foi trocado por outro." },
       { tipo: "melhoria", texto: "Os erros do site passaram a ser registrados com mais detalhes, para corrigirmos mais rápido." },
     ],
   },
