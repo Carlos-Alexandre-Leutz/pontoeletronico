@@ -5,6 +5,7 @@ import JSZip from "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm";
 import { firebaseConfig } from "./firebase-config.js";
 import { iniciarLogs, ADMIN_EMAIL, contarNovos } from "./logs.js";
 import { CHAT_URL } from "./chat-config.js";
+import { CHANGELOG } from "./changelog.js";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const DIAS_SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -596,6 +597,39 @@ async function atualizarSino() {
 document.querySelectorAll(".abrir-pix").forEach((b) => b.addEventListener("click", () => $("pix").showModal()));
 $("btn-fechar-pix").addEventListener("click", () => $("pix").close());
 $("pix").addEventListener("click", (e) => { if (e.target === $("pix")) $("pix").close(); });
+
+// ---------- novidades (changelog) ----------
+
+const TIPOS_NOVIDADE = { novo: ["Novo", "success"], melhoria: ["Melhoria", "primary"], correcao: ["Correção", "warning"] };
+
+function renderNovidades() {
+  const blocos = CHANGELOG.map(({ data, itens }) => {
+    const bloco = document.createElement("section");
+    bloco.className = "mb-3";
+    const titulo = document.createElement("h3");
+    titulo.className = "h6 text-muted";
+    titulo.textContent = new Date(`${data}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+    bloco.append(titulo);
+    for (const { tipo, texto } of itens) {
+      const [rotulo, cor] = TIPOS_NOVIDADE[tipo] ?? [tipo, "secondary"];
+      const linha = document.createElement("div");
+      linha.className = "d-flex gap-2 align-items-start small mb-2";
+      const tag = document.createElement("span");
+      tag.className = `badge text-bg-${cor} tag`;
+      tag.textContent = rotulo;
+      const corpo = document.createElement("span");
+      corpo.textContent = texto;
+      linha.append(tag, corpo);
+      bloco.append(linha);
+    }
+    return bloco;
+  });
+  $("novidades-lista").replaceChildren(...blocos);
+}
+
+$("btn-novidades").addEventListener("click", () => { renderNovidades(); $("novidades").showModal(); });
+$("btn-fechar-novidades").addEventListener("click", () => $("novidades").close());
+$("novidades").addEventListener("click", (e) => { if (e.target === $("novidades")) $("novidades").close(); });
 
 // ---------- sugestões ----------
 

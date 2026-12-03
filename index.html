@@ -25,7 +25,9 @@
     .chat-msg.eu { background: #0a58ca; color: #fff; align-self: flex-end; }
     #pix img { width: 100%; max-width: 18rem; border-radius: .5rem; }
     #pix { border: 1px solid var(--bs-border-color); border-radius: .75rem; background: var(--bs-body-bg); color: var(--bs-body-color); max-width: 22rem; }
-    #pix::backdrop { background: rgba(0,0,0,.7); }
+    #pix::backdrop, #novidades::backdrop { background: rgba(0,0,0,.7); }
+    #novidades { border: 1px solid var(--bs-border-color); border-radius: .75rem; background: var(--bs-body-bg); color: var(--bs-body-color); width: min(34rem, calc(100vw - 2rem)); max-height: 85vh; overflow-y: auto; }
+    #novidades .tag { min-width: 5.2rem; }
     #ia-prompt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8rem; }
   </style>
 </head>
@@ -162,8 +164,16 @@
 </div>
 <footer class="container text-center small text-muted pb-5" style="max-width: 860px">
   Desenvolvido por <a href="https://www.linkedin.com/in/carlos-alexandre-leutz-1b1516185/" target="_blank" rel="noopener noreferrer" class="fw-bold text-reset">Alexandre Leutz</a>
+  <button id="btn-novidades" class="btn btn-sm btn-outline-secondary ms-2">Novidades</button>
   <button class="btn btn-sm btn-outline-success ms-2 abrir-pix">Contribuir com a evolução</button>
 </footer>
+<dialog id="novidades" class="p-3">
+  <div class="d-flex justify-content-between align-items-start mb-2">
+    <h2 class="h6 mb-0">Novidades do Horômetro</h2>
+    <button id="btn-fechar-novidades" type="button" class="btn-close" aria-label="Fechar"></button>
+  </div>
+  <div id="novidades-lista"></div>
+</dialog>
 <dialog id="pix" class="text-center p-3">
   <h2 class="h6">Contribua com a evolução do Horômetro</h2>
   <p class="small text-muted">Cada Pix volta para você em novas funções e em economia de tempo no seu trabalho. Contribua com qualquer valor: abra o app do seu banco e leia o QR Code do Pix.</p>
