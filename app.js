@@ -32,6 +32,7 @@ let email = "";
 let mesesComDados = new Set(); // meses com alguma descrição, só para o resumo de uso do admin
 let mes = null; // "YYYY-MM"
 let valor = 0;
+let valoresVisiveis = false; // valor hora e total começam ocultos
 let nome = "";
 let dias = {}; // { "1": { d: "descrição", h: 8 } } — só dias editados
 let saveTimer = null;
@@ -140,7 +141,22 @@ function totalHoras() {
 function totais() {
   const h = totalHoras();
   $("total-horas").textContent = `${h.toLocaleString("pt-BR")}h`;
-  $("total-valor").textContent = brl(h * valor);
+  $("total-valor").textContent = valoresVisiveis ? brl(h * valor) : "R$ ••••";
+}
+
+const OLHO_SVG = (cortado) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>${cortado ? '<line x1="3" y1="3" x2="21" y2="21"/>' : ""}</svg>`;
+
+// O campo vira texto mascarado e somente leitura enquanto oculto; o valor real fica em `valor`.
+function atualizarCampoValor() {
+  const campo = $("valor");
+  campo.type = valoresVisiveis ? "number" : "text";
+  campo.readOnly = !valoresVisiveis;
+  campo.value = valoresVisiveis ? valor : "••••";
+  for (const b of document.querySelectorAll(".btn-olho")) {
+    b.innerHTML = OLHO_SVG(!valoresVisiveis);
+    b.setAttribute("aria-label", valoresVisiveis ? "Ocultar valores" : "Mostrar valores");
+    b.setAttribute("aria-pressed", String(valoresVisiveis));
+  }
 }
 
 function agendarSave() {
@@ -199,7 +215,7 @@ async function carregarMes(novo) {
   dias = snap.exists() ? snap.data().dias ?? {} : {};
   valor = lerValor(mes);
   $("mes").value = mes;
-  $("valor").value = valor;
+  atualizarCampoValor();
   render();
   setStatus("");
 }
@@ -522,6 +538,13 @@ $("btn-sair").addEventListener("click", () => signOut(auth));
 $("mes").addEventListener("change", (e) => e.target.value && carregarMes(e.target.value));
 $("nome").addEventListener("input", (e) => { nome = e.target.value; agendarSave(); });
 $("valor").addEventListener("input", (e) => { valor = Number(e.target.value) || 0; gravarValor(mes, valor); totais(); });
+for (const b of document.querySelectorAll(".btn-olho")) {
+  b.addEventListener("click", () => {
+    valoresVisiveis = !valoresVisiveis;
+    atualizarCampoValor();
+    totais();
+  });
+}
 $("btn-baixar").addEventListener("click", baixar);
 $("btn-ia").addEventListener("click", abrirPainelIa);
 $("btn-conectar").addEventListener("click", abrirPainelIa);
