@@ -29,7 +29,7 @@ const novaChave = () => crypto.randomBytes(32).toString("hex");
     }
     await f.doc("users/semchave/meses/2026-11").set({ dias: {} });
     await f.doc("outros/x").set({ a: 1 });
-    await f.doc("painel/alice/dados/prs").set({ chave: "x", em: "x", json: "[]" });
+    await f.doc("painel/alice/dados/api_status").set({ chave: "x", em: "x", json: "[]" });
     await f.doc("users/carla/config/api").set({ hash: sha256(chaveC), criadaEm: "x" });
   });
 
@@ -98,17 +98,17 @@ const novaChave = () => crypto.randomBytes(32).toString("hex");
     ["Alice apaga a própria pendente", true, () => A.doc("users/alice/entrada/e1").delete()],
     ["Bruno lê o próprio mês", true, () => B.doc("users/bruno/meses/2026-11").get()],
     // Painel na web: só o dono lê; a chave grava só nas seções conhecidas
-    ["Anônimo lê o painel da Alice", false, () => anon.doc("painel/alice/dados/prs").get()],
-    ["Bruno lê o painel da Alice", false, () => B.doc("painel/alice/dados/prs").get()],
-    ["Alice lê o próprio painel", true, () => A.doc("painel/alice/dados/prs").get()],
-    ["Anônimo grava o painel da Carla com a chave dela", true, () => anon.doc("painel/carla/dados/prs").set(painel(chaveC))],
-    ["Anônimo grava de novo (update) com a chave dela", true, () => anon.doc("painel/carla/dados/prs").set(painel(chaveC, { json: "[1]" }))],
-    ["Anônimo grava o painel da Carla com a chave do Bruno", false, () => anon.doc("painel/carla/dados/prs").set(painel(chaveB))],
+    ["Anônimo lê o painel da Alice", false, () => anon.doc("painel/alice/dados/api_status").get()],
+    ["Bruno lê o painel da Alice", false, () => B.doc("painel/alice/dados/api_status").get()],
+    ["Alice lê o próprio painel", true, () => A.doc("painel/alice/dados/api_status").get()],
+    ["Anônimo grava o painel da Carla com a chave dela", true, () => anon.doc("painel/carla/dados/api_status").set(painel(chaveC))],
+    ["Anônimo grava de novo (update) com a chave dela", true, () => anon.doc("painel/carla/dados/api_status").set(painel(chaveC, { json: "[1]" }))],
+    ["Anônimo grava o painel da Carla com a chave do Bruno", false, () => anon.doc("painel/carla/dados/api_status").set(painel(chaveB))],
     ["Anônimo grava seção desconhecida", false, () => anon.doc("painel/carla/dados/outra").set(painel(chaveC))],
-    ["Anônimo grava painel com campo a mais", false, () => anon.doc("painel/carla/dados/prs").set(painel(chaveC, { x: 1 }))],
-    ["Anônimo grava painel acima de 200 mil caracteres", false, () => anon.doc("painel/carla/dados/prs").set(painel(chaveC, { json: "x".repeat(200001) }))],
-    ["Anônimo apaga o painel", false, () => anon.doc("painel/carla/dados/prs").delete()],
-    ["Admin lê o painel da Alice", false, () => env.authenticatedContext("adm", { email: "tercmtcarlosl@gmail.com", email_verified: true }).firestore().doc("painel/alice/dados/prs").get()],
+    ["Anônimo grava painel com campo a mais", false, () => anon.doc("painel/carla/dados/api_status").set(painel(chaveC, { x: 1 }))],
+    ["Anônimo grava painel acima de 200 mil caracteres", false, () => anon.doc("painel/carla/dados/api_status").set(painel(chaveC, { json: "x".repeat(200001) }))],
+    ["Anônimo apaga o painel", false, () => anon.doc("painel/carla/dados/api_status").delete()],
+    ["Admin lê o painel da Alice", false, () => env.authenticatedContext("adm", { email: "tercmtcarlosl@gmail.com", email_verified: true }).firestore().doc("painel/alice/dados/api_status").get()],
     // Fila de pedidos do site para o painel local
     ["Anônimo lê a fila pelo hash da chave", true, () => anon.doc(`ctl/carla/fila/${sha256(chaveC)}`).get()],
     ["Anônimo lê a fila com um nome qualquer", false, () => anon.doc("ctl/carla/fila/qualquer").get()],
@@ -118,7 +118,7 @@ const novaChave = () => crypto.randomBytes(32).toString("hex");
     ["Bruno grava na fila da Carla", false, () => B.doc(`ctl/carla/fila/${sha256(chaveC)}`).set({ visto: "1" })],
     ["Carla grava na própria fila", true, () => env.authenticatedContext("carla").firestore().doc(`ctl/carla/fila/${sha256(chaveC)}`).set({ visto: "1" })],
     ["Anônimo grava resultado (res) com a chave", true, () => anon.doc("painel/carla/dados/res").set(painel(chaveC))],
-    ["Anônimo grava chat de bug com a chave", true, () => anon.doc("painel/carla/dados/bugchat475410").set(painel(chaveC))],
+    ["Anônimo grava chat de bug com a chave", true, () => anon.doc("painel/carla/dados/api_bug_chat_475410").set(painel(chaveC))],
   ];
 
   let falhas = 0;

@@ -35,7 +35,7 @@ service cloud.firestore {
     // da API (a mesma da caixa de entrada) grava, sem login, só nas seções conhecidas e com tamanho limitado.
     match /painel/{uid}/dados/{docId} {
       allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if docId.matches('^(prs|bugs|tarefas|hoje|reunioes|teams|horo|res|bugchat[0-9]{1,9})$')
+      allow create, update: if docId.matches('^(api_[a-z0-9_]{1,80}|res|vivo)$')
         && request.resource.data.keys().hasOnly(['chave', 'em', 'json'])
         && request.resource.data.keys().hasAll(['chave', 'em', 'json'])
         && request.resource.data.chave is string
