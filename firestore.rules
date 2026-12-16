@@ -30,6 +30,30 @@ service cloud.firestore {
              == hashing.sha256(request.resource.data.chave).toHexString().lower();
     }
 
+    // Painel na web (projeto "FTD automações"): cópia de PRs, bugs, tarefas etc. para o site ler.
+    // Fica fora de /users de propósito: nem o admin lê. Só o dono, logado, lê; quem tem a chave
+    // da API (a mesma da caixa de entrada) grava, sem login, só nas seções conhecidas e com tamanho limitado.
+    match /painel/{uid}/dados/{docId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if docId.matches('^(prs|bugs|tarefas|hoje|reunioes|teams|horo|res|bugchat[0-9]{1,9})$')
+        && request.resource.data.keys().hasOnly(['chave', 'em', 'json'])
+        && request.resource.data.keys().hasAll(['chave', 'em', 'json'])
+        && request.resource.data.chave is string
+        && request.resource.data.chave.size() == 64
+        && request.resource.data['em'] is string && request.resource.data['em'].size() <= 40
+        && request.resource.data['json'] is string
+        && request.resource.data['json'].size() <= 200000
+        && get(/databases/$(database)/documents/users/$(uid)/config/api).data.hash
+             == hashing.sha256(request.resource.data.chave).toHexString().lower();
+    }
+
+    // Pedidos do site para o painel local (aprovar PR, mandar mensagem no chat do bug...). O site (dono logado) grava;
+    // o painel local lê só este documento, cujo nome é o hash da chave da API (segredo; get permitido, listar não).
+    match /ctl/{uid}/fila/{docId} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow get: if docId == get(/databases/$(database)/documents/users/$(uid)/config/api).data.hash;
+    }
+
     // Resumo de uso por usuário: só e-mail, nome, quais meses têm dados e o
     // último acesso. Nunca o conteúdo do relatório.
     match /usuarios/{uid} {
@@ -53,7 +77,7 @@ service cloud.firestore {
         && request.resource.data.mensagem is string && request.resource.data.mensagem.size() <= 500
         && request.resource.data.pagina is string && request.resource.data.pagina.size() <= 200
         && request.resource.data.uid is string && request.resource.data.uid.size() <= 128
-        && request.resource.data.em is string && request.resource.data.em.size() <= 40;
+        && request.resource.data['em'] is string && request.resource.data['em'].size() <= 40;
       allow read, delete: if isAdmin();
     }
 
@@ -66,7 +90,7 @@ service cloud.firestore {
         && request.resource.data.email is string && request.resource.data.email.size() <= 200
         && request.resource.data.texto is string
         && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 1000
-        && request.resource.data.em is string && request.resource.data.em.size() <= 40;
+        && request.resource.data['em'] is string && request.resource.data['em'].size() <= 40;
       allow read, delete: if isAdmin();
     }
   }

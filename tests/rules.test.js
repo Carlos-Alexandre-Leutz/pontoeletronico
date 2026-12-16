@@ -16,6 +16,7 @@ const novaChave = () => crypto.randomBytes(32).toString("hex");
   });
   const chaveA = novaChave();
   const chaveB = novaChave();
+  const chaveC = novaChave();
 
   await env.withSecurityRulesDisabled(async (ctx) => {
     const f = ctx.firestore();
@@ -28,12 +29,15 @@ const novaChave = () => crypto.randomBytes(32).toString("hex");
     }
     await f.doc("users/semchave/meses/2026-11").set({ dias: {} });
     await f.doc("outros/x").set({ a: 1 });
+    await f.doc("painel/alice/dados/prs").set({ chave: "x", em: "x", json: "[]" });
+    await f.doc("users/carla/config/api").set({ hash: sha256(chaveC), criadaEm: "x" });
   });
 
   const anon = env.unauthenticatedContext().firestore();
   const A = env.authenticatedContext("alice").firestore();
   const B = env.authenticatedContext("bruno").firestore();
   const entrada = (db, uid) => db.collection(`users/${uid}/entrada`);
+  const painel = (chave, extra = {}) => ({ chave, em: "2026-12-16T10:00:00", json: "[]", ...extra });
   const pend = (chave, extra = {}) => ({ chave, data: "2026-11-26", descricao: "texto", ...extra });
 
   const casos = [
@@ -93,6 +97,28 @@ const novaChave = () => crypto.randomBytes(32).toString("hex");
     ["Alice troca a própria chave", true, () => A.doc("users/alice/config/api").set({ hash: sha256(novaChave()), criadaEm: "y" })],
     ["Alice apaga a própria pendente", true, () => A.doc("users/alice/entrada/e1").delete()],
     ["Bruno lê o próprio mês", true, () => B.doc("users/bruno/meses/2026-11").get()],
+    // Painel na web: só o dono lê; a chave grava só nas seções conhecidas
+    ["Anônimo lê o painel da Alice", false, () => anon.doc("painel/alice/dados/prs").get()],
+    ["Bruno lê o painel da Alice", false, () => B.doc("painel/alice/dados/prs").get()],
+    ["Alice lê o próprio painel", true, () => A.doc("painel/alice/dados/prs").get()],
+    ["Anônimo grava o painel da Carla com a chave dela", true, () => anon.doc("painel/carla/dados/prs").set(painel(chaveC))],
+    ["Anônimo grava de novo (update) com a chave dela", true, () => anon.doc("painel/carla/dados/prs").set(painel(chaveC, { json: "[1]" }))],
+    ["Anônimo grava o painel da Carla com a chave do Bruno", false, () => anon.doc("painel/carla/dados/prs").set(painel(chaveB))],
+    ["Anônimo grava seção desconhecida", false, () => anon.doc("painel/carla/dados/outra").set(painel(chaveC))],
+    ["Anônimo grava painel com campo a mais", false, () => anon.doc("painel/carla/dados/prs").set(painel(chaveC, { x: 1 }))],
+    ["Anônimo grava painel acima de 200 mil caracteres", false, () => anon.doc("painel/carla/dados/prs").set(painel(chaveC, { json: "x".repeat(200001) }))],
+    ["Anônimo apaga o painel", false, () => anon.doc("painel/carla/dados/prs").delete()],
+    ["Admin lê o painel da Alice", false, () => env.authenticatedContext("adm", { email: "tercmtcarlosl@gmail.com", email_verified: true }).firestore().doc("painel/alice/dados/prs").get()],
+    // Fila de pedidos do site para o painel local
+    ["Anônimo lê a fila pelo hash da chave", true, () => anon.doc(`ctl/carla/fila/${sha256(chaveC)}`).get()],
+    ["Anônimo lê a fila com um nome qualquer", false, () => anon.doc("ctl/carla/fila/qualquer").get()],
+    ["Anônimo lista a fila", false, () => anon.collection("ctl/carla/fila").get()],
+    ["Anônimo grava na fila", false, () => anon.doc(`ctl/carla/fila/${sha256(chaveC)}`).set({ visto: "1" })],
+    ["Bruno lê a fila da Carla pelo nome qualquer", false, () => B.doc("ctl/carla/fila/qualquer").get()],
+    ["Bruno grava na fila da Carla", false, () => B.doc(`ctl/carla/fila/${sha256(chaveC)}`).set({ visto: "1" })],
+    ["Carla grava na própria fila", true, () => env.authenticatedContext("carla").firestore().doc(`ctl/carla/fila/${sha256(chaveC)}`).set({ visto: "1" })],
+    ["Anônimo grava resultado (res) com a chave", true, () => anon.doc("painel/carla/dados/res").set(painel(chaveC))],
+    ["Anônimo grava chat de bug com a chave", true, () => anon.doc("painel/carla/dados/bugchat475410").set(painel(chaveC))],
   ];
 
   let falhas = 0;
